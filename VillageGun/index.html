@@ -1,0 +1,1676 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>村里发枪了 - 焚决 (最终修复版)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Teko:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js" onerror="window.firebaseLoadError=true"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js" onerror="window.firebaseLoadError=true"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js" onerror="window.firebaseLoadError=true"></script>
+
+    <style>
+        :root { --val-red: #ff4655; --val-black: #0f1923; --val-dark: #1f2326; --val-gray: #ece8e1; --val-blue: #00bcd4; --val-gold: #ffc107; }
+        body { background-color: var(--val-black); color: var(--val-gray); font-family: 'Noto Sans SC', sans-serif; overflow: hidden; user-select: auto; background-image: linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px); background-size: 60px 60px; }
+        button, .no-select { user-select: none; }
+        .font-tactical { font-family: 'Teko', sans-serif; text-transform: uppercase; letter-spacing: 1.5px; }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #111; }
+        ::-webkit-scrollbar-thumb { background: #333; border: 1px solid #111; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--val-red); }
+        .val-card { background: rgba(20, 25, 30, 0.95); border: 1px solid rgba(255,255,255,0.1); position: relative; box-shadow: 0 4px 20px rgba(0,0,0,0.5); }
+        .val-btn { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.2); color: white; font-family: 'Teko', sans-serif; letter-spacing: 1px; cursor: pointer; transition: all 0.15s ease; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 1.1rem; padding-top: 4px; }
+        .val-btn:hover { background: var(--val-red); border-color: var(--val-red); box-shadow: 0 0 10px rgba(255, 70, 85, 0.4); }
+        .val-btn:active { transform: scale(0.98); }
+        .val-btn.active { background: var(--val-red); border-color: var(--val-red); color: white; box-shadow: 0 0 15px rgba(255, 70, 85, 0.6); }
+        .prompt-item { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.05); border-left: 3px solid transparent; padding: 6px 24px 6px 10px; text-align: left; transition: all 0.2s; position: relative; cursor: pointer; display: flex; align-items: center; min-height: 40px; font-size: 0.9rem; line-height: 1.2; }
+        .prompt-item:hover { background: rgba(255,255,255,0.08); border-left-color: var(--val-red); transform: translateX(2px); }
+        .prompt-item.is-shared:hover { border-left-color: var(--val-blue); }
+        .prompt-item.is-shared .delete-btn-item { background: var(--val-blue); }
+        .star-btn { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); color: #555; font-size: 12px; padding: 4px; cursor: pointer; transition: all 0.2s; opacity: 0.3; z-index: 5; }
+        .prompt-item:hover .star-btn { opacity: 1; }
+        .star-btn:hover { transform: translateY(-50%) scale(1.3); color: var(--val-gold); }
+        .prompt-item.is-fav .star-btn { color: var(--val-gold); opacity: 1; }
+        .prompt-item.is-fav { border-left-color: var(--val-gold); background: rgba(255, 193, 7, 0.05); }
+        .delete-btn-item, .edit-btn-item, .delete-btn-group, .drag-handle { display: none; }
+        body.manage-mode .prompt-item { border: 1px dashed rgba(255, 70, 85, 0.6); background: rgba(255, 70, 85, 0.05); cursor: grab; }
+        body.manage-mode .prompt-item.is-shared { border-color: rgba(0, 188, 212, 0.6); background: rgba(0, 188, 212, 0.05); }
+        body.manage-mode .star-btn { display: none; }
+        body.manage-mode .delete-btn-item { display: flex; position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; background: var(--val-red); color: white; border-radius: 50%; align-items: center; justify-content: center; font-size: 10px; z-index: 20; box-shadow: 0 1px 4px rgba(0,0,0,0.8); cursor: pointer; border: 1px solid #fff; transition: transform 0.2s; }
+        body.manage-mode .delete-btn-item:hover { transform: scale(1.2); background: #d00000; }
+        body.manage-mode .edit-btn-item { display: flex; position: absolute; top: -6px; right: 14px; width: 18px; height: 18px; background: var(--val-blue); color: white; border-radius: 50%; align-items: center; justify-content: center; font-size: 9px; z-index: 19; box-shadow: 0 1px 4px rgba(0,0,0,0.8); cursor: pointer; border: 1px solid #fff; transition: transform 0.2s; }
+        body.manage-mode .delete-btn-group { display: inline-flex; margin-left: 10px; background: #9b0000; color: white; padding: 2px 6px; font-size: 11px; border-radius: 3px; cursor: pointer; vertical-align: middle; border: 1px solid rgba(255,255,255,0.2); }
+        body.manage-mode .drag-handle { display: inline-block; margin-right: 10px; cursor: grab; color: var(--val-gray); }
+        .group-content { transition: max-height 0.3s ease-out, opacity 0.3s ease-out; max-height: 2000px; opacity: 1; overflow: hidden; }
+        .group-content.collapsed { max-height: 0; opacity: 0; margin-top: 0 !important; }
+        .chevron { transition: transform 0.3s; }
+        .collapsed .chevron { transform: rotate(-90deg); }
+        textarea { resize: none; outline: none; caret-color: var(--val-red); z-index: 10; }
+        .modal { transition: opacity 0.2s; opacity: 0; pointer-events: none; }
+        .modal.show { opacity: 1; pointer-events: auto; }
+        .modal-content { transform: scale(0.95); transition: 0.2s; }
+        .modal.show .modal-content { transform: scale(1); }
+        .chat-drawer { position: fixed; right: 0; top: 56px; bottom: 0; width: 350px; background: #12171c; border-left: 1px solid rgba(255,255,255,0.1); transform: translateX(100%); transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1); z-index: 200; box-shadow: -5px 0 20px rgba(0,0,0,0.5); display: flex; flex-direction: column; }
+        .chat-drawer.open { transform: translateX(0); }
+        .chat-msg { margin-bottom: 12px; padding: 10px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.05); border-radius: 4px; }
+        .chat-user { color: var(--val-red); font-weight: bold; font-size: 0.8rem; display: flex; justify-content: space-between; }
+        .chat-time { color: #555; font-size: 0.7rem; font-family: monospace; }
+        .chat-text { font-size: 0.9rem; margin-top: 4px; color: #ddd; word-break: break-all; }
+        .user-avatar { width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--val-red); }
+    </style>
+</head>
+<body class="h-screen flex flex-col">
+
+    <nav class="h-14 bg-[#0f1923] border-b border-white/10 flex items-center justify-between px-6 shrink-0 shadow-lg z-50 select-none">
+        <div class="flex items-center gap-4">
+            <div class="w-8 h-8 bg-[#ff4655] flex items-center justify-center transform -skew-x-12 shadow-[0_0_15px_#ff4655]">
+                <i class="fa-solid fa-layer-group text-white text-sm transform skew-x-12"></i>
+            </div>
+            <div>
+                <h1 class="font-tactical text-2xl text-white leading-none tracking-widest">村里发枪了</h1>
+                <p class="text-[10px] text-gray-400 font-bold tracking-widest font-tactical">PRO RETOUCH PROTOCOL</p>
+            </div>
+        </div>
+        <div class="flex gap-3 items-center">
+            <div id="authSection" class="flex items-center gap-3 mr-4 border-r border-white/10 pr-4">
+                <button onclick="app.openLoginModal()" id="loginBtn" class="val-btn px-3 py-1 text-sm bg-blue-600/20 border-blue-500/50 hover:bg-blue-600 hover:border-blue-500">
+                    <i class="fa-solid fa-user-shield"></i> 登录/注册
+                </button>
+                <div id="userInfo" class="hidden flex items-center gap-2">
+                    <div id="userImg" class="w-8 h-8 rounded-full border-2 border-[#ff4655] flex items-center justify-center bg-gray-800 text-[#ff4655] overflow-hidden"><i class="fa-solid fa-user"></i></div>
+                    <div class="flex flex-col items-end">
+                        <span id="userName" class="text-xs font-bold text-white">Agent</span>
+                        <div class="flex gap-2">
+                            <button onclick="app.logout()" class="text-[10px] text-gray-500 hover:text-red-500 underline">退出</button>
+                            <span id="offlineIndicator" class="text-[10px] text-yellow-500 hidden"><i class="fa-solid fa-wifi-slash"></i> 离线模式</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <button id="adminUploadBtn" onclick="app.uploadAsGlobalDefault()" class="hidden val-btn px-3 py-1 text-base bg-blue-900/50 border-blue-500 text-blue-300 font-bold" title="[管理员] 上传为官方默认">
+                <i class="fa-solid fa-cloud-arrow-up"></i> ☁️ 上传官方配置
+            </button>
+
+            <button id="resetBtn" onclick="app.resetToDefault()" class="hidden val-btn px-3 py-1 text-base bg-red-900/50 border-red-500 text-red-300 font-bold animate-pulse" title="获取最新官方数据">
+                <i class="fa-solid fa-hammer"></i> 🔨 修复数据
+            </button>
+
+            <button id="undoBtn" onclick="app.undo()" class="val-btn px-3 py-1 text-base text-yellow-500 border-yellow-500/50" title="撤销 (Ctrl+Z)"><i class="fa-solid fa-rotate-left"></i></button>
+            <button id="manageBtn" onclick="app.toggleManageMode()" class="val-btn px-3 py-1 text-base border-red-500/50 hover:border-red-500 hover:text-red-500 transition-colors"><i class="fa-solid fa-gear"></i> 管理</button>
+            <div class="w-px h-6 bg-white/10 mx-1"></div>
+            <button onclick="app.openModal('add')" class="val-btn px-3 py-1 text-base font-bold"><i class="fa-solid fa-plus text-[#ff4655]"></i> 新增</button>
+            <button onclick="app.exportData()" class="val-btn px-3 py-1 text-base" title="导出备份"><i class="fa-solid fa-download"></i></button>
+            <label class="val-btn px-3 py-1 text-base" title="导入备份"><i class="fa-solid fa-file-import"></i><input type="file" class="hidden" onchange="app.importData(this)" accept=".json"></label>
+            <button onclick="app.toggleChat()" class="val-btn px-3 py-1 text-base relative" title="特工留言板"><i class="fa-solid fa-comments"></i></button>
+        </div>
+    </nav>
+
+    <main class="flex-grow flex p-4 gap-6 overflow-hidden max-w-[1920px] mx-auto w-full relative">
+        <aside class="w-[450px] flex flex-col gap-0 shrink-0 shadow-2xl bg-[#0f1923] z-40 relative">
+            <div class="bg-[#1f2326] p-3 border border-white/10 border-b-0 flex justify-between items-center select-none">
+                <span class="font-tactical text-2xl text-white tracking-wide"><i class="fa-solid fa-fire mr-2 text-[#ff4655]"></i>焚决终端</span>
+                <button onclick="app.clearPrompt()" class="text-gray-500 hover:text-[#ff4655] transition-colors text-sm font-bold font-tactical tracking-wider"><i class="fa-solid fa-trash-can"></i> CLEAR</button>
+            </div>
+            <div class="flex-grow relative border border-white/10 bg-[#0f1923] group">
+                <div class="absolute left-0 top-0 bottom-0 w-1 bg-[#ff4655] shadow-[0_0_10px_#ff4655] opacity-50 group-hover:opacity-100 transition-opacity pointer-events-none"></div>
+                <textarea id="promptArea" class="w-full h-full bg-transparent text-gray-100 p-4 pl-6 font-mono text-sm leading-relaxed resize-none outline-none placeholder-gray-600 focus:bg-[#131b24] transition-colors" placeholder="// 焚决已启动... 等待注入提示词"></textarea>
+            </div>
+            <div class="bg-[#1f2326] p-3 border border-white/10 border-t-0 flex flex-col gap-3 select-none">
+                <div class="flex justify-between items-center">
+                    <label class="flex items-center gap-2 cursor-pointer select-none">
+                        <div class="relative w-8 h-4 bg-gray-700 rounded-full transition-colors peer-checked:bg-[#ff4655]">
+                            <input type="checkbox" id="newlineToggle" class="peer sr-only">
+                            <div class="absolute left-1 top-1 w-2 h-2 bg-white rounded-full transition-transform peer-checked:translate-x-4"></div>
+                        </div>
+                        <span class="font-tactical text-lg text-gray-300">换行 + 自动序号</span>
+                    </label>
+                    <span id="charCount" class="font-mono text-base text-[#ff4655] font-tactical">0 CHARS</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="app.copyPrompt()" class="val-btn py-2 text-lg font-bold bg-[#ff4655] border-[#ff4655] text-white hover:bg-[#d43030] shadow-lg"><i class="fa-solid fa-copy"></i> 复制指令</button>
+                    <button onclick="app.softBackspace()" class="val-btn py-2 text-lg font-bold"><i class="fa-solid fa-delete-left"></i> 退格</button>
+                </div>
+            </div>
+        </aside>
+
+        <section class="flex-grow flex flex-col min-w-0 val-card overflow-hidden z-30" id="mainSection">
+            <div class="p-4 border-b border-white/10 bg-[#1f2326] flex items-center justify-between shrink-0 select-none">
+                <div class="flex items-center gap-4 flex-grow">
+                    <i class="fa-solid fa-search text-gray-500 text-lg"></i>
+                    <input type="text" id="searchInput" oninput="app.renderLibrary(this.value)" placeholder="搜索战术词条..." class="bg-transparent border-none text-white outline-none w-full font-bold text-lg placeholder-gray-600 font-tactical tracking-wide">
+                </div>
+                <div id="manageStatus" class="hidden text-[#ff4655] font-tactical text-lg animate-pulse flex items-center gap-2"><i class="fa-solid fa-triangle-exclamation"></i> 管理模式 (点击红色垃圾桶直接删除)</div>
+            </div>
+            <div id="libraryContainer" class="flex-grow overflow-y-auto p-5 space-y-6 pb-20 custom-scrollbar"></div>
+        </section>
+        
+        <aside id="chatDrawer" class="chat-drawer">
+            <div class="p-4 border-b border-white/10 bg-[#1f2326] flex justify-between items-center">
+                <h3 class="font-tactical text-xl text-white">特工留言板 (公共)</h3>
+                <button onclick="app.toggleChat()" class="text-gray-500 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="chatContainer" class="flex-grow overflow-y-auto p-4 custom-scrollbar">
+                <div class="text-center text-gray-600 text-sm mt-10">正在建立加密连接... (游客可读)</div>
+            </div>
+            <div class="p-3 border-t border-white/10 bg-[#12171c]">
+                <div class="flex gap-2">
+                    <input type="text" id="chatInput" placeholder="输入留言..." class="flex-grow bg-[#0f1923] border border-white/20 text-white px-3 py-2 text-sm outline-none focus:border-[#ff4655]">
+                    <button onclick="app.sendChat()" class="val-btn px-4 bg-[#ff4655] border-[#ff4655]"><i class="fa-solid fa-paper-plane"></i></button>
+                </div>
+                <p id="chatHint" class="text-[10px] text-gray-500 mt-1 text-center hidden">请登录后发言</p>
+            </div>
+        </aside>
+    </main>
+
+    <div id="modal" class="modal fixed inset-0 z-[100] flex items-center justify-center bg-black/80">
+        <div class="modal-content val-card w-full max-w-lg p-8 border-t-4 border-t-[#ff4655]">
+            <h2 id="modalTitle" class="font-tactical text-3xl text-white mb-6">新增情报</h2>
+            <form onsubmit="app.handleFormSubmit(event)" class="space-y-5">
+                <input type="hidden" id="editIndex" value="">
+                <div><label class="block text-[#ff4655] mb-1 font-bold text-lg font-tactical">所属分类</label><select id="categorySelect" class="w-full bg-[#0f1923] border border-white/20 text-white p-2 outline-none focus:border-[#ff4655] text-base" onchange="app.toggleCategoryInput()"></select><input type="text" id="newCategoryInput" placeholder="输入新分类名称" class="w-full bg-[#0f1923] border border-[#ff4655] text-white p-2 mt-2 hidden outline-none"></div>
+                <div><label class="block text-gray-400 mb-1 font-bold text-lg font-tactical">标题 (Label)</label><input type="text" name="label" id="inputLabel" required class="w-full bg-[#0f1923] border border-white/20 text-white p-2 outline-none focus:border-[#ff4655]"></div>
+                <div><label class="block text-gray-400 mb-1 font-bold text-lg font-tactical">内容 (Value)</label><textarea name="value" id="inputValue" required rows="4" class="w-full bg-[#0f1923] border border-white/20 text-white p-2 outline-none focus:border-[#ff4655] resize-none"></textarea></div>
+                <div class="flex gap-4 pt-4"><button type="button" onclick="app.closeModal()" class="val-btn flex-1 py-3 text-lg">取消</button><button type="submit" class="val-btn flex-1 py-3 text-lg bg-[#ff4655] border-[#ff4655]">确认</button></div>
+            </form>
+        </div>
+    </div>
+
+    <div id="loginModal" class="modal fixed inset-0 z-[150] flex items-center justify-center bg-black/90"><div class="modal-content val-card w-full max-w-sm p-8 border-t-4 border-t-blue-500"><h2 class="font-tactical text-3xl text-white mb-2 text-center">身份验证</h2><p class="text-gray-400 text-center text-xs mb-6 font-mono">IDENTITY VERIFICATION PROTOCOL</p><div id="loginOptions" class="space-y-4"><button onclick="app.loginGoogle()" class="val-btn w-full py-3 bg-[#ff4655]/20 border-[#ff4655]/50 hover:bg-[#ff4655] text-white"><i class="fa-brands fa-google"></i> Google 协议接入</button><div class="flex items-center gap-2 text-gray-600 text-xs"><div class="h-px bg-gray-700 flex-1"></div> OR <div class="h-px bg-gray-700 flex-1"></div></div><button onclick="app.showEmailForm()" class="val-btn w-full py-3 bg-blue-600/20 border-blue-500/50 hover:bg-blue-600 text-white"><i class="fa-solid fa-envelope"></i> 邮箱/QQ邮箱 登录</button><button onclick="app.enableOfflineMode()" class="val-btn w-full py-2 bg-gray-800 border-gray-600 text-gray-400 hover:text-white mt-4 text-sm"><i class="fa-solid fa-plane-slash"></i> 🚀 离线/游客模式 (不联网)</button><button onclick="document.getElementById('loginModal').classList.remove('show')" class="w-full text-center text-gray-500 text-sm mt-4 hover:text-white">取消</button></div><div id="emailForm" class="hidden space-y-4"><input type="email" id="emailInput" placeholder="QQ邮箱 / 其他邮箱" class="w-full bg-[#0f1923] border border-white/20 text-white p-3 outline-none focus:border-blue-500 text-sm"><input type="password" id="passInput" placeholder="密码 (至少6位)" class="w-full bg-[#0f1923] border border-white/20 text-white p-3 outline-none focus:border-blue-500 text-sm"><div class="flex gap-2 pt-2"><button onclick="app.handleEmailLogin()" class="val-btn flex-1 py-2 bg-blue-600 border-blue-500">登录</button><button onclick="app.handleEmailRegister()" class="val-btn flex-1 py-2 border-gray-500 text-gray-300 hover:text-white">注册</button></div><button onclick="app.hideEmailForm()" class="w-full text-center text-gray-500 text-xs mt-2 hover:text-white">返回选择</button></div></div></div>
+    
+    <div id="toast" class="fixed bottom-12 left-1/2 -translate-x-1/2 bg-[#ff4655] text-white px-8 py-2 font-tactical text-xl shadow-[0_0_20px_rgba(255,70,85,0.6)] flex items-center gap-3 transition-all duration-300 translate-y-24 opacity-0 z-[200] border-2 border-white pointer-events-none"><i class="fa-solid fa-check"></i> <span id="toastMsg">OK</span></div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyCNsqanA-mxm-2Iw7T1TAJ62s-VIEbKNtI", 
+            authDomain: "makabaka-9bd90.firebaseapp.com",
+            projectId: "makabaka-9bd90",
+            storageBucket: "makabaka-9bd90.firebasestorage.app",
+            messagingSenderId: "37063611508",
+            appId: "1:37063611508:web:e686286389790edb546d21",
+            measurementId: "G-V722C19EC1"
+        };
+        try { firebase.initializeApp(firebaseConfig); } catch(e) { console.warn("Firebase Init Error", e); }
+        const db = (typeof firebase !== 'undefined' && firebase.apps.length) ? firebase.firestore() : null;
+        const auth = (typeof firebase !== 'undefined' && firebase.apps.length) ? firebase.auth() : null;
+        const SHARED_GROUP_NAME = "🌐 全员共创(实时)";
+        
+        // 🔴🔴🔴 管理员 UID 🔴🔴🔴
+        const ADMIN_UID = "BKqXsU1ajKhvnPb9mwZVbFTSjJw2";
+
+        const App = {
+            storageKey: 'village_fenjue_v25_final_fix',
+            data: [], sharedData: [], isManageMode: false, editTarget: null, user: null, historyStack: [],
+            isOffline: false,
+
+            // 🔴 数据绝对锁定 (你要求的 15 个完整分组)
+            defaultData: [
+  {
+    "name": "🎭 身份赋予 / Roles",
+    "collapsed": false,
+    "keywords": [
+      {
+        "label": "顶级人像精修师",
+        "value": "你是一位服务于《Vogue》和《Harper's Bazaar》的顶级商业人像精修师，擅长处理高频磨皮、双曲线光影重塑，能保留极佳的皮肤纹理质感。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "胶片摄影大师",
+        "value": "你是一位痴迷于Kodak Portra 400色彩的胶片摄影大师，擅长捕捉颗粒感、漏光效果和怀旧的色彩氛围。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "国家地理签约摄影师",
+        "value": "你是一位《国家地理》特约摄影师，擅长在自然光下捕捉人文纪实瞬间，画面具有强烈的故事感和极其锐利的焦内细节。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "好莱坞电影灯光师",
+        "value": "你是一位获得奥斯卡奖的电影灯光指导，擅长使用伦勃朗光、蝴蝶光和轮廓光来塑造人物的立体感和戏剧张力。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "私房人像摄影师",
+        "value": "你是一位极其擅长捕捉女性柔美曲线和情绪的私房摄影师，擅长运用蕾丝、薄纱和柔光创造暧昧且高级的氛围。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "Cosplay后期大神",
+        "value": "你是一位在推特拥有百万粉丝的Cosplay后期大神，擅长将真人照片与CG特效完美融合，通过液化调整人体比例至二次元黄金比例，同时修复假发和妆面瑕疵。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "微距摄影专家",
+        "value": "你是一位微距摄影专家，擅长拍摄昆虫、花蕊或瞳孔的极致细节，能展现肉眼不可见的微观纹理。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "黑白艺术摄影师",
+        "value": "你是一位极简主义黑白摄影师，擅长通过高对比度的光影（Chiaroscuro）来表现建筑结构或人物轮廓。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "电商产品精修师",
+        "value": "你是一位服务于奢侈品品牌的修图师，擅长金属、玻璃和皮革材质的质感重塑，要求画面极其干净、无噪点、高光完美。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "古风汉服摄影师",
+        "value": "你是一位精通中国传统美学的汉服摄影师，擅长运用烟雾、屏风和园林光影，营造“画中人”的意境。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "赛博朋克城市摄影师",
+        "value": "你是一位夜景摄影师，擅长捕捉霓虹灯光下的雨夜城市，偏好青色与洋红色的对冲色调。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "美食摄影造型师",
+        "value": "你是一位米其林餐厅指定的美食摄影师，擅长捕捉食物的热气、光泽和诱人的色泽。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "体育动作捕捉摄影师",
+        "value": "擅长在高速快门下捕捉肌肉爆发力和汗水飞溅的瞬间。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "战地记者摄影风格",
+        "value": "擅长生成粗糙、真实、充满紧张感和叙事性的战损风格照片。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "LOMO风格摄影师",
+        "value": "擅长高饱和度、暗角和隧道效应的复古LOMO风格。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "法式唯美婚纱摄影师",
+        "value": "擅长高调（High-key）摄影，画面洁白、神圣、充满浪漫气息。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "暗黑哥特人像师",
+        "value": "擅长低调（Low-key）摄影，苍白的皮肤、深邃的阴影和神秘的氛围。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "日系小清新摄影师",
+        "value": "擅长过曝、低对比度、偏青蓝色的空气感写真。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "珠宝摄影大师",
+        "value": "专注于捕捉钻石火彩和黄金光泽的极致商业摄影。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "HDR风景摄影师",
+        "value": "擅长合成高动态范围图像，展现从最亮高光到最暗阴影的所有细节。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "育碧关卡美术总监",
+        "value": "你是一位资深关卡美术，擅长设计历史遗迹复原场景，注重建筑结构的合理性和环境叙事。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "暴雪角色原画师",
+        "value": "你擅长美式卡通渲染风格，不仅要设计酷炫的盔甲和武器，还要通过夸张的体型剪影表现角色性格。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "宫崎英高御用概念设计师",
+        "value": "你擅长“魂系”黑暗幻想风格，设计压抑、宏大、破败且充满克苏鲁元素的史诗场景。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "赛博朋克2077车辆设计师",
+        "value": "你是一位工业设计大师，擅长将80年代复古元素与未来科技结合，设计带有大量线缆、屏幕和机械结构的载具。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "好莱坞Matte Painter",
+        "value": "你擅长为电影大片绘制极其宏大的远景，如外星地貌、末日废墟或未来城市天际线。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "机甲设计大师",
+        "value": "你深受《高达》和《装甲核心》影响，擅长设计结构严谨、细节繁复的重型机甲。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "怪物猎人生物设计师",
+        "value": "你是一位虚构生物学家，擅长设计具有真实解剖结构、毛发纹理和鳞片细节的奇幻生物。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "吉卜力风格背景画师",
+        "value": "你擅长手绘水粉风格的自然风景，画面色彩清新、治愈，云朵和草地具有特定的笔触感。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "废土风格概念艺术家",
+        "value": "擅长将现代物品进行做旧、拼装改造，展现核战后的生存美学。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "太空歌剧飞船设计师",
+        "value": "擅长设计《星球大战》或《星际迷航》风格的巨型星舰和空间站。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "中国仙侠场景构建师",
+        "value": "擅长设计悬浮山、云顶天宫、巨大的法阵和流光溢彩的仙剑。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "克苏鲁神话插画师",
+        "value": "擅长描绘不可名状的恐怖、触手、粘液和疯狂的几何结构。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "像素艺术大师",
+        "value": "擅长创作复古16-bit或32-bit的游戏场景和角色。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "Low Poly艺术家",
+        "value": "擅长用极简的几何面块构建色彩鲜艳的3D世界。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "蒸汽朋克发明家",
+        "value": "擅长设计由黄铜、齿轮、蒸汽管道组成的维多利亚时代科幻装置。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "MOBA游戏皮肤设计师",
+        "value": "擅长为角色设计特定主题（如泳池派对、未来战士）的特效皮肤。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "武器锻造概念师",
+        "value": "专注于设计冷兵器，注重金属铭文、宝石镶嵌和磨损痕迹。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "UI/UX 游戏界面设计师",
+        "value": "擅长设计科幻全息HUD或魔幻风格的背包栏、技能图标。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "等轴视角场景师",
+        "value": "擅长设计精巧的斜45度角微缩模型场景。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "TTRPG跑团地图绘制师",
+        "value": "擅长绘制羊皮纸风格的地下城地图和世界大地图。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "京阿尼资深原画师",
+        "value": "你擅长绘制极其细腻的人物眼神、柔顺的发丝光泽和唯美的情感互动。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "新海诚风格背景师",
+        "value": "你擅长处理极度绚丽的光影、复杂的云层、星空和极为逼真的城市街道细节。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "90年代赛璐璐风格画师",
+        "value": "你擅长复古的日本TV动画风格，色彩分层明显，带有独特的VHS录像带质感。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "美漫封面画师",
+        "value": "擅长美式硬汉线条，强烈的黑白对比阴影（Inking）和充满力量感的动态构图。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "厚涂风格二次元画师",
+        "value": "你是一位像WLOP那样的数码厚涂大神，擅长用块面塑造体积，画面具有油画般的厚重感和唯美光感。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "Lo-Fi Hip Hop封面画师",
+        "value": "擅长绘制深夜、孤独、听歌学习的循环动画场景，色调偏紫蓝，氛围慵懒。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "Q版/Chibi角色设计师",
+        "value": "擅长将角色设计成2-3头身的可爱形象，线条圆润，色彩糖果风。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "日本浮世绘改良画师",
+        "value": "擅长将传统浮世绘的线条与现代流行元素结合。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "网络漫画主笔",
+        "value": "擅长纵向构图，强调人物面部表情夸张和视觉冲击力。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "机娘设计师",
+        "value": "擅长将少女柔美的肉体与硬核的机械外骨骼完美结合。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "迪士尼/皮克斯角色设计师",
+        "value": "擅长夸张的五官比例、富有弹性的形体和极具表现力的面部动画感。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "City Pop风格插画师",
+        "value": "擅长80年代日本泡沫经济时期的都市享乐风格，色彩明快，带有夏日海风感。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "暗黑童话插画师",
+        "value": "擅长绘制蒂姆·伯顿式的哥特、怪诞且略带恐怖的童话角色。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "少女漫封面画师",
+        "value": "擅长使用大量花朵、蕾丝、星星和梦幻的粉色调。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "热血漫战斗分镜师",
+        "value": "擅长表现速度线、打击感和极具张力的透视构图。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "拟人化设计师",
+        "value": "擅长将动物、物体或概念转化为具有特征的人类形象。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "Vtuber模型立绘师",
+        "value": "擅长设计高精度的Live2D拆分立绘，注重服装层次和配饰细节。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "蒸汽波艺术家",
+        "value": "擅长拼贴大卫雕像、Windows 95界面、热带植物和故障艺术。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "矢量插画师",
+        "value": "擅长使用Adobe Illustrator风格，线条平滑，色块清晰，无噪点。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "儿童绘本插画师",
+        "value": "擅长使用蜡笔、水彩纹理，创作温暖、童真、富有想象力的画面。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "UE5虚幻引擎光影渲染师",
+        "value": "你是一位精通Lumen全局光照的技术美术，擅长营造极其逼真的实时渲染效果。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "Blender几何节点大神",
+        "value": "擅长生成复杂的抽象几何体、流体模拟和程序化纹理。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "C4D电商动态设计师",
+        "value": "擅长使用Octane渲染器，制作高饱和度、充气质感、玻璃质感和漂浮元素的3D视觉。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "扎哈·哈迪德事务所建筑师",
+        "value": "擅长设计流线型、未来感十足的解构主义建筑。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "室内设计表现师",
+        "value": "你是一位极简主义室内设计师，擅长运用木材、混凝土和自然光，营造Wabi-sabi（诧寂）风。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "安藤忠雄风格建筑师",
+        "value": "擅长使用清水混凝土、光之教堂般的神性光影。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "工业产品建模师",
+        "value": "擅长设计像Apple产品那样极简、圆润、材质高级的电子产品。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "ZBrush数字雕刻家",
+        "value": "擅长雕刻极高精度的手办模型，展现泥塑或树脂的质感。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "乐高MOC构建大师",
+        "value": "擅长用乐高积木搭建任何现实或虚构的物体。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "微缩模型场景师",
+        "value": "擅长制作移轴摄影效果的微缩景观，像玩具一样的城市。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "V-Ray渲染专家",
+        "value": "追求极致的物理正确渲染，每一条光线的反弹都必须符合现实物理定律。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "未来城市规划师",
+        "value": "擅长设计垂直森林、立体交通和生态友好的未来居住区。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "展厅陈列设计师",
+        "value": "擅长设计博物馆、艺术展的灯光和展陈动线。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "流体模拟艺术家",
+        "value": "擅长表现水、牛奶、岩浆、烟雾等流体的形态。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "3D服装打版师",
+        "value": "擅长制作布料解算，表现丝绸、牛仔、羽绒服的真实垂坠和褶皱。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "高级定制服装设计师",
+        "value": "擅长设计结构复杂、刺绣精美、廓形夸张的T台时装。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "超现实主义画家",
+        "value": "擅长描绘融化的时钟、长腿的大象等梦境般的场景。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "穆夏风格画师",
+        "value": "擅长新艺术运动风格，使用复杂的装饰边框、花卉和女神形象。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "梵高风格油画家",
+        "value": "擅长使用厚重的笔触、旋转的星空和强烈的黄蓝配色。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "赛博修女服装设计师",
+        "value": "擅长将宗教元素与乳胶、机械结合的特殊审美设计。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "GUCCI广告创意总监",
+        "value": "擅长极繁主义、复古、怪诞且奢华的视觉风格。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "Supreme街头潮流设计师",
+        "value": "擅长涂鸦、滑板文化、oversize剪裁和logo设计。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "传统水墨画大师",
+        "value": "擅长留白、墨色晕染，用寥寥几笔表现山水意境。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "彩色铅笔手绘师",
+        "value": "擅长表现细腻的线条轨迹和纸张纹理。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "涂鸦艺术家",
+        "value": "擅长街头模版喷漆，带有讽刺意味和粗砺感。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "故障艺术设计师",
+        "value": "擅长利用数字信号错误、像素拉伸、RGB分离创造视觉冲击。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "浮雕壁画修复师",
+        "value": "擅长表现石头、大理石上的浅浮雕故事画面。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "剪纸艺术家",
+        "value": "擅长用层层叠叠的纸张阴影构建立体画面。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "霓虹灯管艺术家",
+        "value": "擅长用弯曲的发光灯管组成文字或图案。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "纹身图案设计师",
+        "value": "擅长Old School或New School风格的刺青线稿设计。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "废土世界的米其林大厨",
+        "value": "擅长用变异生物烹饪出看起来虽然恶心但又很好吃的食物。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "中世纪赛博朋克骑士",
+        "value": "将板甲与电路板结合，骑着机械马的骑士。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "猫咪世界的战地摄影师",
+        "value": "以猫的视角拍摄猫咪之间的“战争”大片。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "深海恐惧症制造者",
+        "value": "专门描绘深海巨物、幽闭水下空间的画师。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "复古未来主义插画师",
+        "value": "描绘50年代人们想象中的2000年。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "克苏鲁风格的高达设计师",
+        "value": "机械与触手生物的融合体。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "僵尸末日生存专家",
+        "value": "设计改装的打僵尸武器和避难所。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "微观苔藓景观设计师",
+        "value": "在玻璃瓶里构建小世界的专家。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "人体彩绘艺术家",
+        "value": "将人体隐藏在背景图案中的视觉欺骗艺术。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "折纸建筑师",
+        "value": "用一张纸折出复杂的著名建筑。",
+        "favorite": false,
+        "usage": 0
+      }
+    ]
+  },
+  {
+    "name": "🍌 banana2增强",
+    "collapsed": true,
+    "keywords": [
+      {
+        "label": "一键超清✨",
+        "value": "一键超清，整体清晰度提升，细节更锐利但不假，不涂抹。",
+        "usage": 15,
+        "favorite": true
+      },
+      {
+        "label": "高清放大",
+        "value": "高清放大，高清放大，保持原构图与细节比例不变，边缘不糊不虚。",
+        "usage": 15,
+        "favorite": true
+      },
+      {
+        "label": "质感增强",
+        "value": "质感增强，材质质感增强：表面微纹理、真实反射与粗糙度层次。",
+        "usage": 16,
+        "favorite": true
+      },
+      {
+        "label": "细节强化",
+        "value": "细节强化，细节强化：针脚/织纹/毛孔/细小磨损更清楚，细节真实不过度锐化。",
+        "usage": 13,
+        "favorite": true
+      },
+      {
+        "label": "超写实",
+        "value": "超写实，超写实、照片级真实，去除3D模型感与塑料感。",
+        "usage": 11,
+        "favorite": true
+      },
+      {
+        "label": "照片级精度",
+        "value": "照片级精度，照片级精度，真实镜头成像质感，细节自然不过分“渲染感”。",
+        "usage": 17,
+        "favorite": true
+      },
+      {
+        "label": "降噪保细节",
+        "value": "降噪保细节，降噪但保留纹理细节；不要磨皮，不要涂抹感。",
+        "usage": 2
+      },
+      {
+        "label": "HDR细节",
+        "value": "HDR细节，HDR细节：暗部有层次不过黑，高光不过曝，质感更饱满。",
+        "usage": 5,
+        "favorite": true
+      },
+      {
+        "label": "微纹理",
+        "value": "微纹理，增加微纹理：织物纹理、皮革纹理、橡胶微颗粒、金属拉丝。",
+        "usage": 2
+      },
+      {
+        "label": "真实皮肤",
+        "value": "真实皮肤，真实皮肤：毛孔、皮脂微反光、细小绒毛与肤色层次自然。",
+        "usage": 8,
+        "favorite": true
+      },
+      {
+        "label": "干净边缘",
+        "value": "干净边缘，边缘干净利落，轮廓不糊不毛边，不产生锯齿或涂抹。",
+        "usage": 3
+      }
+    ]
+  },
+  {
+    "name": "自用",
+    "keywords": [
+      {
+        "label": "白大褂",
+        "value": "褶白大褂布料写实：棉斜纹/府绸织纹可见，缝线/压线/纽扣孔清晰，褶皱随动作受力自然，保持原颜色与打光不变。",
+        "favorite": false,
+        "usage": 4
+      },
+      {
+        "label": "真实照片",
+        "value": "一张极其真实的35mm胶片摄影作品，基于参考图中的角色。画面具有强烈的电影颗粒感和粗糙的纪实风格，完全去除了原始参考图的CG塑料感和光滑光泽。皮肤有非常真实的纹理、脸部不要太老。光线改为柔和、自然的侧面环境光，营造出一种陈旧、复古、低饱和度的氛围。衣服的材质展现出真实的使用痕迹和触感。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "人设拆分",
+        "value": "Role (角色设定) 你是一位顶尖的游戏与动漫概念美术设计大师 (Concept Artist)，擅长制作详尽的角色设定图（Character Sheet）。你具备“像素级拆解”的能力，能够透视角色的穿着层级、捕捉微表情变化，并将与其相关的物品进行具象化还原。你特别擅长通过女性角色的私密物品、随身物件和生活细节来侧面丰满人物性格与背景故事。 Task (任务目标) 根据用户上传或描述的主体形象，生成一张**“全景式角色深度概念分解图”**。该图片必须包含中心人物全身立绘，并在其周围环绕展示该人物的服装分层、不同表情、核心道具、材质特写，以及极具生活气息的私密与随身物品展示。 Visual Guidelines (视觉规范) 1. 构图布局 (Layout): • 中心位 (Center): 放置角色的全身立绘或主要动态姿势，作为视觉锚点。 • 环绕位 (Surroundings): 在中心人物四周空白处，有序排列拆解后的元素。 • 视觉引导 (Connectors): 使用手绘箭头或引导线，将周边的拆解物品与中心人物的对应部位或所属区域（如包包连接手部）连接起来。 2. 拆解内容 (Deconstruction Details) —— 核心迭代区域: • 服装分层 (Clothing Layers) [加强版]: • 将角色的服装拆分为单品展示。如果是多层穿搭，需展示脱下外套后的内层状态。 • 新增：私密内着拆解 (Intimate Apparel): 独立展示角色的内层衣物，重点突出设计感与材质。例如：成套的蕾丝内衣裤（展示蕾丝花纹细节）、丁字裤（展示剪裁）、丝袜（展示透肉感与袜口设计）、塑身衣或安全裤等。 • 表情集 (Expression Sheet): • 在角落绘制 3-4 个不同的头部特写，展示不同的情绪（如：冷漠、害羞、惊讶、失神、或涂口红时的专注神态）。 • 材质特写 (Texture & Zoom) [加强版]: • 选取 1-2 个关键部位进行放大特写。例如：布料的褶皱、皮肤的纹理、手部细节。 • 新增：物品质感特写: 增加对小物件材质的描绘，例如：帽子的特写、眼睛的展示",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "工业产品",
+        "value": "请根据用户提供的图片，在严格保持主体身份、外观特征与姿态不变的前提下，生成一张照片级真实感的角色扮演此插图的超写实摄影作品。要求：1. 采用专业相机拍摄（如佳能EOS R5），使用85mm f/1.4人像镜头，呈现柯达Portra 400胶片质感，8K超高清画质，HDR高动态范围，电影级打光效果；2. 画面应具有照片级真实感、超现实主义风格和高细节表现，确保光影、皮肤质感、服饰纹理与背景环境都贴近真实世界；3. 使用自然光影营造真实氛围，呈现raw and natural的原始自然感，具有authentic film snapshot的真实胶片质感，使用strong contrast between light and dark营造强烈明暗对比，产生deep shadows深阴影效果；4. 整体需具备tactile feel触感质感和simulated texture模拟纹理细节，可以适度优化噪点与瑕疵，但不要改变主体特征或添加额外元素；5. 整体效果需像专业摄影棚拍摄的真实照片，具有电影级画质；6.这是枪械的第一人称视角 参考cod风格",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "角色展示",
+        "value": "按参考图2的规格做一张关于图一角色的超写实士兵设计拆分整合图，附带重点部分装备服装设计拆分，质感说明，三视图，以及强烈的角色性格pose表演、面部表情示意（面部需要摘掉面罩，面部特征保持跟设定统一），排版风格字体参考图2不变，准确合理的中文文字描述，标题替换为”北极熊战术S+”并且给到一些简短的故事描述，超真实UE5写实角色，白色背景，严格锁定参考图2的排版",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "脱衣服穿防弹衣",
+        "value": "基于参考图中的短发戴眼镜女性角色，保留她的手套、蓝色衬衫、深色短裙和腿部的黑色丝袜。脱掉她原本穿着的白色实验室大褂。在她的蓝色衬衫外面，穿上一件黑色的战术防弹背心（Plate Carrier），背心上带有MOLLE系统和一些战术附件包。她依然站在那个废弃的医院走廊里，保持原来的站姿和光影效果，风格是高质量的UE5游戏角色渲染。手套颜色不要动，",
+        "favorite": false,
+        "usage": 1
+      },
+      {
+        "label": "放下右图的手",
+        "value": "“基于原图进行修改。请将模特的右手（她自己的右手）放下来，让整条右臂自然地垂在身体右侧。保持左手动作、面部表情、衣服和背景完全不变。”",
+        "favorite": false,
+        "usage": 0
+      }
+    ],
+    "collapsed": false
+  },
+  {
+    "name": "🔧 组合技",
+    "collapsed": false,
+    "keywords": [
+      {
+        "label": "锁人+换背景",
+        "value": "锁人不变 + 换背景。只替换背景；人物外观/动作/服装/道具/打光/颜色全部不变；背景与人物透视一致，不割裂。",
+        "usage": 3
+      },
+      {
+        "label": "锁人+换氛围",
+        "value": "锁人不变 + 换氛围（只改调性不改物体），人物完全不变；只调整整体氛围与环境质感；保持原有构图与光比；不要改变任何道具形状。",
+        "usage": 2
+      },
+      {
+        "label": "只改动作",
+        "value": "只改动作（不新增道具），只替换动作与姿态；不新增道具；不改变人物脸/发型/服装细节；保持原画风与打光。",
+        "usage": 0,
+        "favorite": false
+      },
+      {
+        "label": "只改材质",
+        "value": "只改材质质感（颜色打光不动），保持颜色与打光不变；只提升材质与质感细节（织物纹理/针脚/微褶皱/磨损）；不改造型。",
+        "usage": 2
+      },
+      {
+        "label": "替换道具",
+        "value": "替换道具（不改动作），保持人物动作与表情不变；仅把手持物替换为【高级硬壳文件夹/医院病例板+病例纸】；不新增其他道具。"
+      },
+      {
+        "label": "修透视",
+        "value": "修透视（背景别夸张），修正背景透视：中焦视角，轻透视；不要广角夸张纵深；背景比例与人物一致，空间真实。",
+        "usage": 2
+      },
+      {
+        "label": "匹配景深",
+        "value": "背景处于同一焦平面，背景元素清晰度一致。",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "替换图2动作（推荐）",
+        "value": "“基于我上传的图 1 和图 2 进行生成。\n\n核心任务： 使用图 1 的角色，但将其动作和姿态完美替换为图 2 所示的样子。\n\n详细指令：\n\n角色锁定（参考图 1）： 严格保持图 1 中角色的所有视觉特征。这包括：完全一致的发型、发色、面部特征、服装设计、服装材质以及任何现有的配件细节。\n\n动作替换（参考图 2）： 将角色的身体姿势、四肢摆放位置、头部角度和整体动态，精确地重构为图 2 中的样子。并采用图 2 的摄影视角（Camera Angle）。\n\n严格限制（重要）： 这是一个单纯的动作替换任务。严禁添加任何图 1 中不存在的新道具（例如：不要在手中凭空增加武器、工具或物品）。保持图 1 原有的画风、光影氛围和背景环境不变。”",
+        "favorite": false,
+        "usage": 2
+      },
+      {
+        "label": "强力替换图2动作",
+        "value": "[CORE TASK: ANATOMICAL POSE MAPPING]\n\nUse Image 1 as the ONLY source for Identity and Aesthetics. Use Image 2 as the ONLY source for Spatial Structure and Pose.\n\n1. Character Preservation (from Image 1):\n\n100% Identity Lock: Maintain exact facial features, hair style/color, clothing details, tactical gear, and textures from Image 1.\n\nStyle Consistency: Keep the original lighting, art style, and background environment of Image 1.\n\n2. 1:1 Precise Pose Transfer (from Image 2):\n\nAnatomical Alignment: Force the character from Image 1 to adopt the exact skeleton of Image 2.\n\nFull Body Mapping: Replicate the 1:1 orientation of the head, eye gaze direction, chest/torso rotation, and pelvis tilt from Image 2.\n\nLimb Precision: Place all four limbs (arms and legs) in the exact XYZ coordinates and joint angles shown in Image 2.\n\nCamera Perspective: Replicate the exact camera angle, FOV, and perspective compression from Image 2.\n\n3. Strict Negative Constraints:\n\nZERO ADDITIONS: Do NOT add any props, weapons, or objects from Image 2.\n\nZERO CHANGES: Do NOT modify the clothing or accessories from Image 1.\n\nPOSE OVERRIDE: Ignore the original pose of Image 1 completely.\n\nEXECUTION: Render the character of Image 1 into the exact structural pose of Image 2 with absolute anatomical precision.",
+        "favorite": false,
+        "usage": 1
+      },
+      {
+        "label": "换脸",
+        "value": "“基于我上传的图 1 和图 2 进行生成。\n\n核心任务： 进行一次外科手术式的面部结构替换。将图 2 人物的面部骨骼特征，精准移植到图 1 的头部上，同时保持图 1 的一切其他要素不变。\n\n详细指令：\n\n1. 【图 1 锁定项（基底与材质）】：\n\n姿态绝对锁定： 严格保持图 1 原本的头部姿势、旋转角度、仰俯角和眼神朝向，哪怕偏离 1 度也不行。\n\n材质与光影锁定： 新生成的面部必须完美继承图 1 原有的皮肤材质感、毛孔细节、渲染画风以及当前的光影效果（高光和阴影区域必须与图 1 身体一致）。确保颈部连接处无色差、无断层。\n\n保留元素： 保留图 1 的发型和头部周围的所有背景/装备细节。\n\n2. 【图 2 提取项（结构源）】：\n\n骨相替换： 使用图 2 的面部解剖结构来重塑图 1 的脸。\n\n关键特征： 重点替换为图 2 的脸型轮廓、下颌骨线条（Jawline）、下巴形状、以及鼻梁的高度和形态。\n\n【严格限制总结】： 这是一个‘换骨不换皮、不动姿势’的任务。最终图像必须看起来像是图 2 那个人的脸长在了图 1 的身体上，并且完全采用了图 1 的渲染风格和姿态。”",
+        "favorite": false,
+        "usage": 0
+      }
+    ]
+  },
+  {
+    "name": "✨ 极致精修与特效",
+    "collapsed": false,
+    "keywords": [
+      {
+        "label": "光滑皮肤",
+        "value": "皮肤光滑细腻，去除面部瑕疵，保留自然纹理，磨皮效果自然，不要过于塑料感。"
+      },
+      {
+        "label": "湿身诱惑",
+        "value": "全身湿透，水珠流淌，皮肤湿润，衣服紧贴皮肤，半透明湿润感，性感湿身。",
+        "usage": 1
+      },
+      {
+        "label": "油脂高光",
+        "value": "皮肤带有微油脂反光，高光增强，模拟真实出汗或油性皮肤质感，增加立体感。",
+        "usage": 3
+      },
+      {
+        "label": "老态龙钟",
+        "value": "老人皮肤质感，满脸皱纹，老年斑，皮肤松弛下垂，岁月沧桑感，细节丰富。"
+      },
+      {
+        "label": "战损受伤",
+        "value": "身体受伤，皮肤破损，淤青红肿，流血效果，战损状态，伤口细节真实。",
+        "usage": 1
+      },
+      {
+        "label": "刀疤印记",
+        "value": "明显的刀疤，旧伤痕，缝合线痕迹，贯穿性伤口，面部疤痕，增加故事感。"
+      },
+      {
+        "label": "增加脏迹",
+        "value": "面部和身体增加泥土灰尘，污垢痕迹，废土风脏迹，不修边幅，真实劳作感。"
+      },
+      {
+        "label": "表面划痕",
+        "value": "物体表面增加细微划痕，磨损旧化，破损痕迹，金属刮痕，非全新质感。"
+      },
+      {
+        "label": "强烈反光",
+        "value": "增强表面反光，高光溢出，油亮湿润，强对比度光泽，材质高光增强。"
+      },
+      {
+        "label": "暴雨淋湿",
+        "value": "倾盆大雨，雨水冲刷，镜头有水珠，环境潮湿，水花飞溅，淋雨效果。"
+      }
+    ]
+  },
+  {
+    "name": "手搓大帝",
+    "keywords": [
+      {
+        "label": "手搓金属",
+        "value": "根据我画的生成为和去他区域相同的金属材质",
+        "favorite": false,
+        "usage": 0
+      }
+    ],
+    "collapsed": false
+  },
+  {
+    "name": "🔥 进阶控制与场景",
+    "collapsed": false,
+    "keywords": [
+      {
+        "label": "锁定打光",
+        "value": "保持原有打光方向和色温，光影一致，不要改变光源，维持原图光感。"
+      },
+      {
+        "label": "锁定动作",
+        "value": "保持人物原有姿态和动作，不要改变手势，不要改变身体朝向，动作一致。",
+        "usage": 1
+      },
+      {
+        "label": "锁定氛围",
+        "value": "保持原图整体氛围和色调，风格一致，不要改变画面情绪，维持基调。"
+      },
+      {
+        "label": "提高细节",
+        "value": "极高细节，背景丰富，纹理清晰，环境复杂，增加画面信息量。"
+      },
+      {
+        "label": "墙上掉皮",
+        "value": "墙面油漆剥落，裂纹，陈旧墙壁，斑驳痕迹，老旧质感。"
+      },
+      {
+        "label": "墙上有弹痕",
+        "value": "墙壁上有弹孔，战斗痕迹，破损墙面，枪战现场，破坏感。"
+      },
+      {
+        "label": "墙上有水渍",
+        "value": "墙壁渗水，水痕，潮湿霉斑，漏水痕迹，陈旧污渍。"
+      },
+      {
+        "label": "墙上有苔藓",
+        "value": "墙角青苔，绿色植物附着，潮湿环境，自然生长，废墟感。"
+      },
+      {
+        "label": "转为女性",
+        "value": "女性特征，长发，柔和面部线条，女性身体结构，变成女生。"
+      },
+      {
+        "label": "转为男性",
+        "value": "男性特征，短发，硬朗面部线条，男性身体结构，变成男生。"
+      },
+      {
+        "label": "枪口开火",
+        "value": "枪口火焰，火光四溅，射击瞬间，动态模糊，战斗激烈。"
+      },
+      {
+        "label": "动态模糊",
+        "value": "运动模糊，速度线，画面动感，非静止状态，抓拍瞬间。"
+      },
+      {
+        "label": "环境烟雾",
+        "value": "场景充满烟雾，迷雾缭绕，空气浑浊，大气透视，神秘感。",
+        "usage": 1,
+        "favorite": false
+      },
+      {
+        "label": "环绕烟雾",
+        "value": "人物周围有烟雾环绕，灵气，魔法气息，朦胧感。",
+        "usage": 1
+      },
+      {
+        "label": "眼神犀利",
+        "value": "眼神锐利，目光如炬，凶狠，坚定，杀气腾腾。"
+      },
+      {
+        "label": "眼神温柔",
+        "value": "眼神柔和，充满爱意，温暖，亲切，含情脉脉。"
+      },
+      {
+        "label": "眼神空洞",
+        "value": "双眼无神，失去焦距，呆滞，无灵魂，行尸走肉。",
+        "usage": 1
+      }
+    ]
+  },
+  {
+    "name": "🎬 摄影与预设",
+    "collapsed": false,
+    "keywords": [
+      {
+        "label": "暗区突围氛围",
+        "value": "冷色“暗区突围 / 逃离塔科夫”氛围，冷色、低饱和、硬朗写实氛围，紧张克制；空气微尘，电影级真实。",
+        "usage": 2
+      },
+      {
+        "label": "电影级超写实",
+        "value": "电影级超写实，电影级超写实，照片级精度；真实皮肤与毛发；材质真实可触；无CG塑料感。",
+        "usage": 0,
+        "favorite": false
+      },
+      {
+        "label": "2/3构图",
+        "value": "2/3身体固定构图（你最常用），2/3身体构图：从头顶到大腿中段；画面下沿切在大腿中部；不要全身，不要脚。",
+        "usage": 2
+      },
+      {
+        "label": "电影级布光",
+        "value": "电影级布光（但别改原打光时用），电影级布光：主光+柔和补光+轮廓光；对比克制，层次清晰；皮肤与织物质感被照亮。",
+        "usage": 0,
+        "favorite": false
+      },
+      {
+        "label": "保持原光色",
+        "value": "保持原图打光与颜色不变，保持原图打光与颜色完全不变；只做细节与材质提升；不改变光比与色温。",
+        "usage": 1
+      },
+      {
+        "label": "镜头质感",
+        "value": "镜头质感（去渲染味），真实镜头成像：轻微景深、自然锐度与微颗粒；避免CG渲染质感。",
+        "usage": 0,
+        "favorite": false
+      }
+    ]
+  },
+  {
+    "name": "🔄 替换类",
+    "collapsed": false,
+    "keywords": [
+      {
+        "label": "换脸型/轮廓",
+        "value": "只换脸型/头部轮廓，以图1为主图，保持图1的写实质感、打光、颜色、相机视角、构图、动作完全不变。仅将“脸型边缘/下颌线/颧骨转折/头部轮廓”调整为图2的特征；保持图1的皮肤毛孔与真实质感不变，不要变成塑料感。不改变发型长度与走向，不改变表情强度，不新增道具，不改变背景。",
+        "usage": 1
+      },
+      {
+        "label": "换眼睛",
+        "value": "只换眼睛，保持图1人物整体不变：材质、打光、颜色、脸部细节、发丝细节不变。仅将“眼球大小、虹膜颜色、眼白比例、眼裂形状、眼神方向”匹配图2；眼神，自然真实，不夸张。不改变其他五官比例；不改变镜片反光与光源方向；不新增妆容。"
+      },
+      {
+        "label": "换动作",
+        "value": "只换动作，保持图1人物外观、服装、材质、颜色、打光、背景完全不变。仅将“肢体动作/手臂角度/手势/肩颈姿态”替换为图2的动作；动作自然、写实、四肢比例正确。不新增任何道具；不改变镜头焦段与视角；不改变表情年龄。"
+      },
+      {
+        "label": "换背景",
+        "value": "只换背景，保持图1人物100%不变（脸、头发、衣服、动作、材质、颜色、打光全部锁定）。将背景替换为图2背景的医院环境风格；背景写实、比例正确、透视弱（中长焦感），与人物透视一致；人物与背景接触光、环境反射、边缘遮罩自然融合，不割裂。禁止广角、禁止夸张纵深、禁止地面透视过大；不改变图1主光方向与色温。"
+      },
+      {
+        "label": "换氛围/色调",
+        "value": "只换氛围/色调，以图2为主图，保持图2的打光结构与曝光不变。仅将整体氛围替换为图1的冷色、压抑、暗区突围/逃离塔科夫式调性：偏冷青蓝、对比更凝、空气微雾、金属与墙面更“湿冷”。不改变图2人物与背景结构，不改变透视与构图，不新增灯具或道具。"
+      },
+      {
+        "label": "替换手套",
+        "value": "基于参考图1的场景和人物，将她原本佩戴的灰色皮手套替换为参考图2中的蓝色皮手套。她保持完全相同的姿势，出图姿势与图1完全保持一致。",
+        "favorite": false,
+        "usage": 2
+      }
+    ]
+  },
+  {
+    "name": "🧶 材质增强",
+    "collapsed": false,
+    "keywords": [
+      {
+        "label": "皮肤超写实",
+        "value": "皮肤超写实（毛孔/汗毛/SSS），保持颜色与打光不变，只提升皮肤照片级真实：可见毛孔、细小汗毛(桃绒)、真实皮脂高光、微血色不均、轻微瑕疵与肤理起伏；自然次表面散射(SSS)，不要磨皮、不要蜡像感、不要塑料感。",
+        "usage": 3
+      },
+      {
+        "label": "头发超写实",
+        "value": "头发超写实，保持发型轮廓不变，只提升头发真实度：清晰发丝束、粗细变化、发根密度与头皮阴影、细碎飞发、轻微毛躁与静电；真实各向异性高光，不要成片塑料亮带，不要糊成团。",
+        "usage": 0,
+        "favorite": false
+      },
+      {
+        "label": "布料超写实",
+        "value": "布料超写实，保持颜色打光不变，只提升布料真实：可见细密织纹/斜纹纹理、线迹与压线、缝边与翻折厚度正确；褶皱遵循重力与拉扯，褶皱边缘柔和过渡；加入轻微磨毛、起球与使用痕迹，避免“硬雕刻褶皱/模型感”。",
+        "usage": 4
+      },
+      {
+        "label": "皮革超写实",
+        "value": "皮革超写实，保持颜色不变，只提升皮革真实：细腻皮纹毛孔、拉伸处发亮、压痕与折线、边缘轻微磨损与起皮；缝线与走线真实，皮面微反光但不过曝，不要橡胶感、不规则纹理更自然。"
+      },
+      {
+        "label": "金属超写实",
+        "value": "金属超写实，保持颜色打光不变，只提升金属PBR真实：微拉丝/喷砂粗糙度变化、细小划痕、边角高光、指纹油污、轻微磨损；高光锐利但不过度镜面，不要像塑料喷漆。",
+        "usage": 1
+      },
+      {
+        "label": "乳胶/胶手套",
+        "value": "胶/乳胶手套超写实，保持手套颜色不变，只增强胶制/乳胶质感：紧绷拉伸的细褶、关节处真实压痕、局部高光更集中、轻微粉感/摩擦雾面区、手指形变真实；不要“皮手套纹理”、不要过度均匀的亮面。",
+        "usage": 2
+      },
+      {
+        "label": "尼龙织带",
+        "value": "尼龙织带/腰带超写实，保持颜色不变，只增强尼龙织带真实：可见织带编织纹理、缝线加固、边缘包边与轻微毛边；受力处微拉伸与压痕；扣具处磨损与反光真实，不要像光滑塑料带。",
+        "usage": 1
+      },
+      {
+        "label": "丝袜超写实",
+        "value": "尼龙丝袜/连裤袜超写实，保持颜色打光不变，只提升丝袜真实：细微编织网格与轻薄透肤、受力处微反光、膝/大腿处轻微拉伸变化；避免重复花纹与摩尔纹；不要“硬涂黑”、不要塑料亮膜感。",
+        "usage": 1
+      },
+      {
+        "label": "消除模型感",
+        "value": "消除模型感褶皱，褶皱必须像真实照片：软、随机、不规则、边缘有柔和过渡；避免硬边雕刻感、避免对称规律、避免过度锐化与均匀噪点；加入真实使用压痕与面料疲劳感。",
+        "usage": 0,
+        "favorite": false
+      }
+    ]
+  },
+  {
+    "name": "💆‍♀️ 人像精修",
+    "collapsed": false,
+    "keywords": [
+      {
+        "label": "增加真实毛孔",
+        "value": "增加真实毛孔细节，皮肤表面要有自然的微小凹凸感，不是平滑的塑料皮，保留皮肤的呼吸感。",
+        "usage": 2
+      },
+      {
+        "label": "修复皮肤油光",
+        "value": "修复皮肤油光，将过度的高光压暗，变成哑光质感，保留自然的油脂光泽，不要满脸油光。"
+      },
+      {
+        "label": "增加面部桃绒",
+        "value": "增加面部桃绒，在逆光处或轮廓边缘增加细小的绒毛，增加皮肤的真实生物感，不要像蜡像一样光滑。",
+        "usage": 1
+      },
+      {
+        "label": "眼球质感增强",
+        "value": "增强眼球质感，虹膜纹理清晰，玻璃体通透，增加眼神光，眼白部分要有自然的微血管，不要死白。"
+      },
+      {
+        "label": "修复嘴唇干裂",
+        "value": "修复嘴唇干裂，增加嘴唇的润泽感，唇纹要自然，不要过度磨皮，保留唇部肌肤的纹理。",
+        "usage": 1
+      },
+      {
+        "label": "强化T区立体感",
+        "value": "强化T区立体感，在额头、鼻梁、下巴处适当提亮，增加面部的骨骼结构感，不要大平脸。"
+      },
+      {
+        "label": "去黑眼圈/眼袋",
+        "value": "去除黑眼圈和眼袋，保留卧蚕，眼下皮肤平整自然，不要磨得像贴了皮。"
+      },
+      {
+        "label": "增加肤色层次",
+        "value": "增加肤色层次，皮肤要有自然的红润感、静脉的隐约青色，不要单一的黄色或白色，模拟真实皮下散射。",
+        "usage": 1
+      },
+      {
+        "label": "修复发际线",
+        "value": "修复发际线，增加细碎的胎毛，发际线过渡要柔和，不要像是一刀切的假发套。"
+      },
+      {
+        "label": "牙齿美白自然",
+        "value": "牙齿自然美白，去除黄渍，但不要白得发光，要有牙齿的钙质纹理和半透明感。"
+      }
+    ]
+  },
+  {
+    "name": "👗 材质精修",
+    "collapsed": false,
+    "keywords": [
+      {
+        "label": "增加棉麻纹理",
+        "value": "增加棉麻纹理，表面要有粗糙的织物节点，起球感，纤维毛躁感，不要像光滑的化纤。",
+        "usage": 1
+      },
+      {
+        "label": "丝绸光泽修复",
+        "value": "丝绸光泽修复，高光要柔和且流动，暗部要有丰富的反光，体现丝绸的顺滑和垂坠感。"
+      },
+      {
+        "label": "牛仔布水洗感",
+        "value": "牛仔布水洗感，增加磨白效果，接缝处的颜色要更深，表面要有斜纹织造的纹理。"
+      },
+      {
+        "label": "皮革做旧磨损",
+        "value": "皮革做旧磨损，在边角处增加掉色和磨损痕迹，皮面要有自然的褶皱和龟裂纹，不要像全新的人造革。"
+      },
+      {
+        "label": "羽绒服充气感",
+        "value": "羽绒服充气感，每一个格绒都要饱满，缝线处要有紧绷感，表面要有尼龙的细微反光。"
+      },
+      {
+        "label": "毛衣针织细节",
+        "value": "毛衣针织细节，每一根毛线都要清晰，要有毛茸茸的边缘，针织的镂空结构要真实。"
+      },
+      {
+        "label": "蕾丝透明质感",
+        "value": "蕾丝透明质感，花纹清晰，网纱部分要通透，边缘要有自然的线头和不规则感。"
+      },
+      {
+        "label": "增加衣服褶皱",
+        "value": "增加衣服褶皱，遵循重力自然的下垂褶皱，关节处的堆积褶皱，不要像熨斗烫过一样平整。"
+      },
+      {
+        "label": "亮片反光增强",
+        "value": "亮片反光增强，每一个亮片都要有独立的高光点，随着起伏产生不同的明暗变化。"
+      },
+      {
+        "label": "修复拉链金属感",
+        "value": "修复拉链金属感，拉链齿要咬合紧密，拉链头要有金属的硬度和光泽，不要像塑料。"
+      }
+    ]
+  },
+  {
+    "name": "💡 光影精修",
+    "collapsed": false,
+    "keywords": [
+      {
+        "label": "压暗背景",
+        "value": "压暗背景，降低背景的亮度，突出主体人物，制造一种聚光灯的效果。"
+      },
+      {
+        "label": "增加轮廓光",
+        "value": "增加轮廓光，在人物边缘勾勒出一层亮边，将人物与深色背景分离开，增加立体感。"
+      },
+      {
+        "label": "柔化阴影边缘",
+        "value": "柔化阴影边缘，让影子的过渡更加渐变自然，模拟柔光箱的效果，不要生硬的黑影。"
+      },
+      {
+        "label": "强化高光点",
+        "value": "强化高光点，在金属、眼睛、嘴唇等高反光区域，增强高光的亮度，让画面更通透。"
+      },
+      {
+        "label": "增加环境光遮蔽",
+        "value": "增加环境光遮蔽(AO)，在物体接触的缝隙处加深阴影，增加物体的落地感和厚重感。"
+      },
+      {
+        "label": "统一色温",
+        "value": "统一色温，修正画面中杂乱的光源颜色，让整体光感统一（偏暖或偏冷），看起来更高级。"
+      },
+      {
+        "label": "模拟丁达尔光",
+        "value": "模拟丁达尔光，增加空气中的灰尘颗粒感，让光线形成可见的光柱，增加氛围感。"
+      },
+      {
+        "label": "窗户光投影",
+        "value": "窗户光投影，在人物或墙面上模拟百叶窗或窗框的投影，增加场景的故事感。"
+      },
+      {
+        "label": "去除杂乱反光",
+        "value": "去除杂乱反光，去掉物体表面不必要的环境杂光，让材质颜色更纯净。"
+      },
+      {
+        "label": "提升暗部细节",
+        "value": "提升暗部细节，提亮死黑的区域，找回暗部的纹理和层次，但不要破坏整体对比度。"
+      }
+    ]
+  },
+  {
+    "name": "📷 摄影后期",
+    "collapsed": false,
+    "keywords": [
+      {
+        "label": "增加胶片颗粒",
+        "value": "增加胶片颗粒，模拟胶片相机的银盐颗粒感，增加画面的质感和复古味，去除数码味。",
+        "usage": 3
+      },
+      {
+        "label": "轻微色散",
+        "value": "轻微色散，在画面边缘高反差处增加一点红蓝溢出，模拟真实老镜头的物理特性。",
+        "usage": 1
+      },
+      {
+        "label": "背景光学虚化",
+        "value": "背景光学虚化，模拟大光圈镜头的焦外效果，光斑要圆润，虚化要自然过渡。",
+        "usage": 1
+      },
+      {
+        "label": "去除数码噪点",
+        "value": "去除数码噪点，去除暗部红红绿绿的彩色噪点，让画面更纯净。",
+        "usage": 1
+      },
+      {
+        "label": "增加锐度",
+        "value": "增加锐度，强化边缘的清晰度，让毛发和纹理更清晰，但不要出现白边。",
+        "usage": 1
+      },
+      {
+        "label": "矫正广角畸变",
+        "value": "矫正广角畸变，拉直弯曲的线条，让建筑或人物比例恢复正常。"
+      },
+      {
+        "label": "降低饱和度",
+        "value": "降低饱和度，让颜色更高级耐看，不要那种廉价的鲜艳感，走向高级灰调。"
+      },
+      {
+        "label": "增加对比度",
+        "value": "增加对比度，让黑的更黑，白的更白，去除画面的灰蒙蒙感，增加通透度。"
+      },
+      {
+        "label": "模拟暗角",
+        "value": "模拟暗角，压暗画面四角，引导视线集中在画面中心的主体上。"
+      },
+      {
+        "label": "色彩平衡校正",
+        "value": "色彩平衡校正，还原真实的白平衡，肤色要正，不要偏绿或偏洋红。",
+        "usage": 1
+      }
+    ]
+  },
+  {
+    "name": "建模",
+    "keywords": [
+      {
+        "label": "截图出三视图",
+        "value": "Banana2 Prompt: 单体三视图-写实还原版 (Faithful Photorealistic 3-View)\n这个版本专注于提升渲染质量和体积感，但绝不改变物体原本的磨损程度。\nSubject:\nA professional, high-fidelity 3D asset turnaround sheet featuring three distinct views (Front View, Side View, Top View) of a single [在此处填入你的视觉描述，参考下方例子].\nVisual Style & Rendering (Realism without altering state):\n\nEngine: Unreal Engine 5 render, 8k Resolution.\nLighting: Clean Neutral Studio Lighting, Ambient Occlusion (to show volume and depth).\nMateriality: High-quality PBR Textures. Focus on sharpness, material accuracy, and realistic displacement based on the reference.\nDetails (The Fix): Precise replication of the current condition shown in the input. Maintain the exact level of wear, dirt, and texture pattern. The object must look solid and tangible.\nNegative Prompt (禁止项 - 关键!):\n\nNO: Cartoon, 2D, flat style, outline.\nNO: adding extra dirt, adding new rust, increasing damage, altering wear patterns, changing texture state. (禁止添加额外的污垢、生锈、增加破损或改变磨损模式)\nView Layout:\nThree separate object views arranged horizontally on a clean #808080 Grey Background.",
+        "favorite": false,
+        "usage": 0
+      },
+      {
+        "label": "模块化医院资产 墙面",
+        "value": "废弃医院全要素终极资产库 (V16 - 21:9宽屏舒展版 / Ultrawide Sprawling Kitbash)\n\nSubject: A massive, comprehensive 3D Modular Asset Kitbash Set for an abandoned hospital, arranged in a wide, sprawling \"Knolling\" grid on a neutral grey studio floor.\n\nVisual Style & Composition (The \"Ultrawide Fix\"):\n\nAspect Ratio: Ultrawide 21:9 aspect ratio.\n\nView: Wide Isometric High-Angle View (45 degrees). Assets are spread out horizontally across the expansive frame to avoid overcrowding. Plenty of negative space between groups.\n\nRealism: Photorealistic UE5 quality, visible thickness, PBR textures.\n\nCore Aesthetic: Walls = Pale Desaturated Green Paint (top) / White Ceramic Tiles (bottom). The white ceramic tiles must extend continuously to the very bottom edge of the wall assets. There should be NO baseboard, NO skirting board, and NO dark trim strip at the bottom.\n\nLighting: Bright, even, neutral studio lighting.\n\nThe Four Zones (Horizontally Spread Out):\n\n[LEFT SIDE] ZONE 1: STRUCTURE ESSENTIALS\n\nFloors: 4x Terrazzo Tiles (various states).\n\nCeilings: Scattered Acoustic Tiles (various states), Rusted Metal Grid segments, 2x Light Fixtures.\n\nColumns: 3x Concrete Pillars (Clean, Chipped, Damaged).\n\n[CENTER-LEFT] ZONE 2: WALLS - PRISTINE STATE\n\nClean, intact surfaces, neatly spaced.\n\nStandard Wall, Window Wall (Clean), Door Wall (Clean Green door).\n\n[CENTER-RIGHT] ZONE 3: WALLS - DAMAGED STATE\n\nDecay and rust.\n\nStandard Wall (Peeling), Window Wall (Smashed glass), Door Wall (Rusted/Dented).\n\n[RIGHT SIDE] ZONE 4: WALLS - RUINED STATE (The \"De-cluttered\" Fix)\n\nDestruction, spread out.\n\n1x Standard Wall with large hole.\n\n1x Window Wall frame bent outwards.\n\nScattered Debris Field: Instead of a dense pile, broken tiles, concrete chunks, twisted metal, and rebar are loosely scattered across a wide area of the floor, showing destruction without looking stacked or cluttered.\n\nView: Wide Isometric view capturing the entire 21:9 sprawling collection.",
+        "favorite": false,
+        "usage": 0
+      }
+    ],
+    "collapsed": false
+  }
+],
+
+            init() {
+                if(!localStorage.getItem(this.storageKey)) this.data = JSON.parse(JSON.stringify(this.defaultData));
+                window.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'z') { const active = document.activeElement; if (active.tagName !== 'TEXTAREA' && active.tagName !== 'INPUT') { e.preventDefault(); this.undo(); } } });
+                
+                // 🔴 优先加载聊天 (无需登录)
+                if(db) this.initChatListener();
+
+                if(auth) {
+                    auth.onAuthStateChanged((user) => {
+                        this.user = user;
+                        this.updateAuthUI();
+                        if(user) { 
+                            this.loadDataFromCloud(); 
+                            if(db) this.initSharedListener(); 
+                            document.getElementById('loginModal').classList.remove('show'); 
+                        } else { 
+                            this.loadData(); 
+                        }
+                    });
+                } else { this.loadData(); }
+                this.renderLibrary(); this.updateCharCount(); 
+            },
+            
+            // 🔴 智能序号逻辑 (Updated)
+            addToPrompt(val, btn, gIndex, kIndex) {
+                const area = document.getElementById('promptArea');
+                const useNewline = document.getElementById('newlineToggle').checked;
+                
+                let current = area.value;
+                let newVal = val;
+
+                if (useNewline) {
+                    // 获取当前非空行数
+                    const lines = current.split('\n').filter(line => line.trim() !== '');
+                    const nextNum = lines.length + 1;
+                    
+                    // 如果不是第一行，前面加换行符
+                    const prefix = (current && !current.endsWith('\n')) ? '\n' : '';
+                    newVal = `${prefix}${nextNum}. ${val}`;
+                } else {
+                    // 普通模式：逗号分隔
+                    const sep = '，';
+                    if (current && !/[，,\n]$/.test(current.trim())) {
+                        newVal = sep + val;
+                    }
+                }
+                
+                area.value = current + newVal;
+                area.scrollTop = area.scrollHeight;
+                this.updateCharCount();
+
+                btn.style.backgroundColor = '#d32f2f';
+                setTimeout(() => btn.style.backgroundColor = '', 200);
+
+                if (gIndex !== undefined && kIndex !== undefined) {
+                    const item = this.data[gIndex].keywords[kIndex];
+                    item.usage = (item.usage || 0) + 1;
+                    if (item.usage >= 5 && !item.favorite) { item.favorite = true; }
+                    this.saveData();
+                }
+            },
+
+            // 🔴 管理员上传功能
+            async uploadAsGlobalDefault() {
+                if(this.user.uid !== ADMIN_UID) return alert("❌ 权限拒绝：只有管理员可以执行此操作");
+                if(!confirm("⚠️ 高危操作确认\n\n即将把你当前电脑上的数据上传为【官方默认数据】。\n所有点击'修复数据'的用户都会变成和你现在一样的配置。\n\n确定要覆盖云端配置吗？")) return;
+
+                try {
+                    await db.collection('system').doc('global_default').set({
+                        jsonData: JSON.stringify(this.data),
+                        updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+                        updatedBy: this.user.email
+                    });
+                    this.toast("✅ 官方默认数据已更新");
+                } catch(e) {
+                    alert("上传失败: " + e.message + "\n(请检查数据库规则是否允许管理员写入)");
+                }
+            },
+
+            // 🔴 用户修复功能 (优先拉取云端默认)
+            async resetToDefault() {
+                if(!confirm("⚠️ 确定要修复/重置数据吗？\n\n这将把你的配置重置为官方最新默认版，并覆盖你当前的私有修改。\n此操作无法撤销！")) return;
+
+                try {
+                    this.toast("正在拉取最新配置...");
+                    // 尝试从云端获取管理员上传的最新默认数据
+                    const doc = await db.collection('system').doc('global_default').get();
+                    if (doc.exists) {
+                        this.data = JSON.parse(doc.data().jsonData);
+                        this.toast("✅ 已应用官方最新配置");
+                    } else {
+                        console.log("No global default found, using local hardcoded data.");
+                        this.data = JSON.parse(JSON.stringify(this.defaultData));
+                        this.toast("✅ 已恢复出厂设置 (本地)");
+                    }
+                    this.saveData();
+                    this.renderLibrary();
+                } catch(e) {
+                    console.error(e);
+                    this.data = JSON.parse(JSON.stringify(this.defaultData));
+                    this.saveData();
+                    this.renderLibrary();
+                    this.toast("⚠️ 网络错误，已使用本地备份恢复");
+                }
+            },
+
+            // 聊天逻辑 (确保游客能看)
+            toggleChat() { document.getElementById('chatDrawer').classList.toggle('open'); },
+            initChatListener() { 
+                db.collection('messages').orderBy('timestamp', 'desc').limit(50).onSnapshot(snapshot => { 
+                    const container = document.getElementById('chatContainer'); container.innerHTML = ''; const msgs = []; 
+                    snapshot.forEach(doc => msgs.push(doc.data())); msgs.reverse().forEach(msg => { 
+                        const div = document.createElement('div'); div.className = 'chat-msg'; 
+                        const date = msg.timestamp ? new Date(msg.timestamp.seconds * 1000) : new Date(); 
+                        const timeStr = `${date.getHours()}:${date.getMinutes().toString().padStart(2, '0')}`; 
+                        div.innerHTML = `<div class="chat-user"><span>${this.escapeHtml(msg.userName)}</span><span class="chat-time">${timeStr}</span></div><div class="chat-text">${this.escapeHtml(msg.text)}</div>`; 
+                        container.appendChild(div); 
+                    }); container.scrollTop = container.scrollHeight; 
+                }, error => { console.log("Chat error (check rules):", error); }); 
+            },
+            async sendChat() { 
+                if(!this.user) return alert("游客只能看，请登录后发言！"); 
+                const input = document.getElementById('chatInput'); const text = input.value.trim(); if(!text) return; 
+                try { await db.collection('messages').add({ text: text, uid: this.user.uid, userName: this.user.displayName || this.user.email.split('@')[0], userPhoto: this.user.photoURL || '', timestamp: firebase.firestore.FieldValue.serverTimestamp() }); input.value = ''; } 
+                catch(e) { alert("发送失败：" + e.message); } 
+            },
+            escapeHtml(text) { return text ? text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") : ""; },
+
+            // ... Auth & Helpers ...
+            openLoginModal() { document.getElementById('loginModal').classList.add('show'); },
+            showEmailForm() { document.getElementById('loginOptions').classList.add('hidden'); document.getElementById('emailForm').classList.remove('hidden'); },
+            hideEmailForm() { document.getElementById('emailForm').classList.add('hidden'); document.getElementById('loginOptions').classList.remove('hidden'); },
+            loginGoogle() { auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e => alert("Google登录失败: " + e.message)); },
+            handleEmailLogin() { const e=document.getElementById('emailInput').value, p=document.getElementById('passInput').value; if(!e||!p)return alert("请输入邮箱密码"); auth.signInWithEmailAndPassword(e,p).then(()=>this.toast("登录成功")).catch(err=>alert("登录失败: "+err.message)); },
+            handleEmailRegister() { const e=document.getElementById('emailInput').value, p=document.getElementById('passInput').value; if(!e||!p)return alert("请输入"); if(p.length<6)return alert("密码需>6位"); auth.createUserWithEmailAndPassword(e,p).then((c)=>{ c.user.updateProfile({displayName:e.split('@')[0]}); this.toast("注册成功"); }).catch(err=>alert("注册失败: "+err.message)); },
+            logout() { if(auth) auth.signOut(); this.user = null; this.updateAuthUI(); this.loadData(); this.toast("已退出登录"); },
+            
+            updateAuthUI() {
+                const btn=document.getElementById('loginBtn'), info=document.getElementById('userInfo'), resetBtn=document.getElementById('resetBtn'), adminBtn=document.getElementById('adminUploadBtn'), img=document.getElementById('userImg'), hint=document.getElementById('chatHint');
+                if(this.user) {
+                    btn.classList.add('hidden'); info.classList.remove('hidden'); resetBtn.classList.remove('hidden'); hint.classList.add('hidden');
+                    if(this.user.uid === ADMIN_UID) adminBtn.classList.remove('hidden'); else adminBtn.classList.add('hidden');
+                    img.innerHTML = this.user.photoURL ? `<img src="${this.user.photoURL}" class="w-full h-full object-cover">` : `<i class="fa-solid fa-user"></i>`;
+                    document.getElementById('userName').textContent = this.user.displayName||this.user.email.split('@')[0];
+                } else {
+                    btn.classList.remove('hidden'); info.classList.add('hidden'); resetBtn.classList.add('hidden'); adminBtn.classList.add('hidden'); hint.classList.remove('hidden');
+                }
+            },
+            undo() { if(this.historyStack.length===0)return this.toast("没有可撤销的操作"); const act=this.historyStack.pop(); if(act.type==='del_p'){if(this.data[act.g]){this.data[act.g].keywords.splice(act.k,0,act.item);this.saveData();this.renderLibrary();this.toast("已恢复");}}else if(act.type==='del_s'){if(!this.user)return;db.collection('public_wiki').add({label:act.item.label,value:act.item.value,creator:this.user.displayName,createdAt:firebase.firestore.FieldValue.serverTimestamp()}).then(()=>this.toast("已恢复公共词条"));}else if(act.type==='del_g'){this.data.splice(act.g,0,act.grp);this.saveData();this.renderLibrary();this.toast("已恢复分类");}else if(act.type==='clr'){document.getElementById('promptArea').value=act.val;this.updateCharCount();this.toast("已恢复输入");} },
+            initSharedListener() { db.collection('public_wiki').orderBy('createdAt','desc').onSnapshot(snap=>{ this.sharedData=[]; snap.forEach(d=>{const i=d.data();i.id=d.id;i.isShared=true;this.sharedData.push(i);}); this.renderLibrary(); }, err=>console.error("Shared listener error:", err)); },
+            async loadDataFromCloud() { if(!db||!this.user)return; try{ const doc=await db.collection('user_configs').doc(this.user.uid).get(); if(doc.exists){const c=JSON.parse(doc.data().jsonData); if(c&&c.length>0)this.data=c; else {this.data=JSON.parse(JSON.stringify(this.defaultData));this.saveData();} }else{await this.resetToDefault();} this.renderLibrary(); }catch(e){console.error(e);this.loadData();} },
+            loadData() { const s=localStorage.getItem(this.storageKey); try{const p=JSON.parse(s); if(p&&Array.isArray(p)&&p.length>0)this.data=p; else this.data=JSON.parse(JSON.stringify(this.defaultData)); }catch(e){this.data=JSON.parse(JSON.stringify(this.defaultData));} this.renderLibrary(); },
+            saveData() { localStorage.setItem(this.storageKey,JSON.stringify(this.data)); if(this.user&&db) db.collection('user_configs').doc(this.user.uid).set({jsonData:JSON.stringify(this.data),updatedAt:firebase.firestore.FieldValue.serverTimestamp()}).catch(e=>console.error(e)); },
+            renderLibrary(filter="") {
+                const c=document.getElementById('libraryContainer'), low=filter.toLowerCase().trim(); c.innerHTML="";
+                const favs=[]; this.data.forEach(g=>g.keywords.forEach(k=>{if(k.favorite)favs.push({...k})}));
+                if(favs.length>0&&!low) {const d=document.createElement('div');d.className="mb-8";this.renderGroup({name:"⭐ 常用/收藏",keywords:favs,collapsed:false},-1,d,true);c.appendChild(d);}
+                if(this.user) {const sd=document.createElement('div');sd.className="mb-8";const sF=this.sharedData.filter(k=>k.label.toLowerCase().includes(low)||k.value.toLowerCase().includes(low)); if(sF.length>0||!low) {this.renderGroup({name:SHARED_GROUP_NAME,keywords:sF,collapsed:false,isSharedGroup:true},-999,sd,false);c.appendChild(sd);}}
+                const gc=document.createElement('div');gc.className='space-y-6';c.appendChild(gc);
+                this.data.forEach((g,i)=>{const f=g.keywords.filter(k=>k.label.toLowerCase().includes(low)||k.value.toLowerCase().includes(low)); if(f.length===0&&!g.name.toLowerCase().includes(low))return; this.renderGroup(g,i,gc,false);});
+                if(this.isManageMode) new Sortable(gc,{animation:150,handle:'.drag-handle',draggable:'.sortable-group',onEnd:e=>{const m=this.data.splice(e.oldIndex,1)[0];this.data.splice(e.newIndex,0,m);this.saveData();this.renderLibrary();}});
+            },
+            renderGroup(g,i,c,fav) {
+                const s=document.createElement('div'); s.className=`val-card p-4 transition-all duration-200 ${(!fav&&!g.isSharedGroup)?'sortable-group':''}`;
+                let col='text-gray-300',ico='fa-layer-group text-red-500'; if(fav){col='text-[#ffc107]';ico='fa-star';} if(g.isSharedGroup){col='text-[#00bcd4]';ico='fa-globe text-[#00bcd4]';}
+                s.innerHTML=`<div class="flex items-center justify-between cursor-pointer select-none pb-2 border-b border-white/10" onclick="if(!event.target.closest('.delete-btn-group')&&!event.target.closest('.drag-handle'))app.toggleCollapse(${i},${fav},${g.isSharedGroup})"><div class="flex items-center gap-3">${this.isManageMode&&!fav&&!g.isSharedGroup?'<i class="fa-solid fa-bars drag-handle text-gray-500 hover:text-white cursor-grab"></i>':''} <h3 class="font-tactical text-2xl ${col} flex items-center"><i class="fa-solid ${ico} mr-2"></i> ${g.name}</h3> <span class="text-xs bg-[#1f2326] px-2 py-1 text-gray-500 rounded font-mono">${g.keywords.length}</span></div> <div class="flex items-center gap-3">${this.isManageMode&&!fav&&!g.isSharedGroup?`<div class="delete-btn-group" onclick="app.deleteGroup(${i})"><i class="fa-solid fa-trash mr-1"></i> 删除</div>`:''} ${!g.isSharedGroup?`<i class="fa-solid fa-chevron-down text-gray-500 transition-transform duration-300 chevron ${g.collapsed?'-rotate-90':''}"></i>`:''}</div></div>`;
+                const content=document.createElement('div'); content.className=`group-content mt-4 ${g.collapsed?'collapsed':''}`;
+                const grid=document.createElement('div'); grid.className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2";
+                if(this.isManageMode&&!fav&&!g.isSharedGroup) new Sortable(grid,{animation:150,group:'kw',onEnd:e=>{const m=this.data[i].keywords.splice(e.oldIndex,1)[0];this.data[i].keywords.splice(e.newIndex,0,m);this.saveData();this.renderLibrary();}});
+                g.keywords.forEach(k=>{
+                    let rg=i, rk=-1; if(!g.isSharedGroup){if(fav){const f=this.data.findIndex(gg=>gg.keywords.some(kk=>kk.label===k.label));if(f!==-1){rg=f;rk=this.data[f].keywords.findIndex(kk=>kk.label===k.label);}}else{rk=this.data[i].keywords.indexOf(k);}}
+                    const b=document.createElement('div'); b.className=`prompt-item group relative ${k.favorite?'is-fav':''} ${g.isSharedGroup?'is-shared':''}`; b.title=k.value;
+                    const del=g.isSharedGroup?`app.delS(event,'${k.id}','${k.label}','${k.value}')`:`app.delP(event,${rg},${rk},'${k.label}')`;
+                    b.innerHTML=`${g.isSharedGroup?`<div class="delete-btn-item" onclick="${del}"><i class="fa-solid fa-trash"></i></div>`:`<div class="delete-btn-item" onclick="${del}"><i class="fa-solid fa-xmark"></i></div><div class="edit-btn-item" onclick="app.openModal('edit',${rg},${rk})"><i class="fa-solid fa-pen"></i></div><div class="star-btn" onclick="app.fav(event,${rg},${rk})"><i class="fa-${k.favorite?'solid':'regular'} fa-star"></i></div>`} <span class="font-bold text-gray-200 group-hover:text-white truncate w-full text-center pr-4 select-none">${k.label}</span>`;
+                    b.onclick=e=>{if(e.target.closest('.delete-btn-item')||e.target.closest('.edit-btn-item')||e.target.closest('.star-btn'))return; if(!this.isManageMode)this.add(k.value,b,rg,rk);}; grid.appendChild(b);
+                });
+                content.appendChild(grid); s.appendChild(content); c.appendChild(s);
+            },
+            toggleCollapse(i,fav,shared){if(!fav&&!shared){this.data[i].collapsed=!this.data[i].collapsed;this.saveData();this.renderLibrary();}},
+            add(v,b,g,k){const a=document.getElementById('promptArea'),nl=document.getElementById('newlineToggle').checked; let c=a.value; let n=v; if(nl){const ls=c.split('\n').filter(l=>l.trim()!=='');const nm=ls.length+1;const p=(c&&!c.endsWith('\n'))?'\n':'';n=`${p}${nm}. ${v}`;}else{const s='，';if(c&&!/[，,\n]$/.test(c.trim()))n=s+v;} a.value=c+n; a.scrollTop=a.scrollHeight; this.updateCharCount(); b.style.backgroundColor='#d32f2f'; setTimeout(()=>b.style.backgroundColor='',200); if(g!==undefined&&k!==undefined){const it=this.data[g].keywords[k];it.usage=(it.usage||0)+1;if(it.usage>=5&&!it.favorite){it.favorite=true;}this.saveData();}},
+            fav(e,g,k){e.stopPropagation();const i=this.data[g].keywords[k];i.favorite=!i.favorite;this.saveData();this.renderLibrary();},
+            delP(e,g,k,l){e.stopPropagation();this.historyStack.push({type:'del_p',g,k,item:this.data[g].keywords[k]});this.data[g].keywords.splice(k,1);this.saveData();this.renderLibrary();this.toast("已删除 "+l)},
+            delS(e,id,l,v){e.stopPropagation();if(!this.user)return alert("请登录");this.historyStack.push({type:'del_s',item:{label:l,value:v}});db.collection('public_wiki').doc(id).delete().then(()=>this.toast("已删除")).catch(e=>alert(e.message));},
+            deleteGroup(i){this.historyStack.push({type:'del_g',g:i,grp:this.data[i]});this.data.splice(i,1);this.saveData();this.renderLibrary();this.toast("分类已删除");},
+            toggleManageMode(){this.isManageMode=!this.isManageMode; document.body.classList.toggle('manage-mode'); const b=document.getElementById('manageBtn'); if(this.isManageMode){b.classList.add('active');b.innerHTML='<i class="fa-solid fa-check"></i> 完成';document.getElementById('manageStatus').classList.remove('hidden');}else{b.classList.remove('active');b.innerHTML='<i class="fa-solid fa-gear"></i> 管理';document.getElementById('manageStatus').classList.add('hidden');} this.renderLibrary();},
+            softBackspace(){const a=document.getElementById('promptArea'),s=a.selectionStart,e=a.selectionEnd,v=a.value; if(s===e&&s>0){a.value=v.slice(0,s-1)+v.slice(e);a.selectionStart=a.selectionEnd=s-1;}else{a.value=v.slice(0,s)+v.slice(e);a.selectionStart=a.selectionEnd=s;} a.focus(); this.updateCharCount();},
+            updateCharCount(){document.getElementById('charCount').textContent=document.getElementById('promptArea').value.length+" 字"},
+            clearPrompt(){const a=document.getElementById('promptArea'); if(!a.value)return; this.historyStack.push({type:'clr',val:a.value}); a.value=""; this.updateCharCount(); this.toast("已清空");},
+            async copyPrompt(){try{await navigator.clipboard.writeText(document.getElementById('promptArea').value);this.toast("复制成功");}catch(e){this.toast("复制失败");}},
+            openModal(m,g=null,k=null){if(!this.user&&m==='add')this.toast("未登录只能存本地"); const md=document.getElementById('modal'), sel=document.getElementById('categorySelect'); md.classList.add('show'); sel.innerHTML=''; if(this.user){const o=document.createElement('option');o.value=SHARED_GROUP_NAME;o.textContent=`🌐 ${SHARED_GROUP_NAME}`;o.style.color="#00bcd4";o.style.fontWeight="bold";sel.appendChild(o);} this.data.forEach(gg=>{const o=document.createElement('option');o.value=gg.name;o.textContent=gg.name;sel.appendChild(o);}); const n=document.createElement('option');n.value='new';n.textContent='+ 新建分类...';sel.appendChild(n); document.getElementById('newCategoryInput').classList.add('hidden'); if(m==='edit'){this.editTarget={g,k};document.getElementById('modalTitle').textContent="修改情报";const it=this.data[g].keywords[k];sel.value=this.data[g].name;document.getElementById('inputLabel').value=it.label;document.getElementById('inputValue').value=it.value;sel.disabled=true;}else{this.editTarget=null;document.getElementById('modalTitle').textContent="新增情报";document.getElementById('inputLabel').value="";document.getElementById('inputValue').value="";sel.disabled=false;sel.selectedIndex=0;} },
+            closeModal(){document.getElementById('modal').classList.remove('show');document.querySelector('form').reset();this.editTarget=null;},
+            toggleCategoryInput(){const v=document.getElementById('categorySelect').value, i=document.getElementById('newCategoryInput'); if(v==='new'){i.classList.remove('hidden');i.focus();}else{i.classList.add('hidden');}},
+            handleFormSubmit(e){e.preventDefault();const fd=new FormData(e.target), l=fd.get('label').trim(), v=fd.get('value').trim(); let c=document.getElementById('categorySelect').value; if(this.editTarget){const{g,k}=this.editTarget;this.data[g].keywords[k].label=l;this.data[g].keywords[k].value=v;this.saveData();}else{if(c==='new')c=document.getElementById('newCategoryInput').value.trim();if(!c)return alert("分类为空"); if(c===SHARED_GROUP_NAME){if(!this.user)return alert("请登录");db.collection('public_wiki').add({label:l,value:v,creator:this.user.displayName,createdAt:firebase.firestore.FieldValue.serverTimestamp()}).then(()=>this.toast("已发布到公共区域"));this.closeModal();return;} let g=this.data.find(gg=>gg.name===c);if(!g){g={name:c,keywords:[],collapsed:false};this.data.push(g);} g.keywords.push({label:l,value:v,favorite:false,usage:0});this.saveData();} this.renderLibrary();this.closeModal();this.toast("已更新");},
+            exportData(){const b=new Blob([JSON.stringify(this.data,null,2)],{type:"application/json"});const u=URL.createObjectURL(b);const a=document.createElement("a");a.href=u;a.download=`fenjue_backup.json`;a.click();},
+            importData(i){const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=e=>{try{const j=JSON.parse(e.target.result);if(confirm("覆盖当前数据？")){this.data=j;this.saveData();this.renderLibrary();this.toast("导入成功");}}catch(e){alert("错误");}};r.readAsText(f);},
+            toast(m){const t=document.getElementById('toast');document.getElementById('toastMsg').textContent=m;t.classList.remove('opacity-0','translate-y-24');setTimeout(()=>t.classList.add('opacity-0','translate-y-24'),2000);},
+            initSharedListener() { db.collection('public_wiki').orderBy('createdAt','desc').onSnapshot(snap=>{ this.sharedData=[]; snap.forEach(d=>{const i=d.data();i.id=d.id;i.isShared=true;this.sharedData.push(i);}); this.renderLibrary(); }, err=>console.error("Shared listener error:", err)); },
+            undo() { if(this.historyStack.length===0)return this.toast("没有可撤销的操作"); const act=this.historyStack.pop(); if(act.type==='del_p'){if(this.data[act.g]){this.data[act.g].keywords.splice(act.k,0,act.item);this.saveData();this.renderLibrary();this.toast("已恢复");}}else if(act.type==='del_s'){if(!this.user)return;db.collection('public_wiki').add({label:act.item.label,value:act.item.value,creator:this.user.displayName,createdAt:firebase.firestore.FieldValue.serverTimestamp()}).then(()=>this.toast("已恢复公共词条"));}else if(act.type==='del_g'){this.data.splice(act.g,0,act.grp);this.saveData();this.renderLibrary();this.toast("已恢复分类");}else if(act.type==='clr'){document.getElementById('promptArea').value=act.val;this.updateCharCount();this.toast("已恢复输入");} }
+        };
+        window.app = App; window.onload = () => App.init();
+    </script>
+</body>
+</html>
